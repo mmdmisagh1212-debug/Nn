@@ -1,1 +1,425 @@
 
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WireGuard4582</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0a1020;color:#edf0ff;font-family:Tahoma,Arial}
+button,input,select{font:inherit}
+button{border:0;padding:12px 16px;border-radius:10px;background:#7657ed;color:white;cursor:pointer}
+input,select{width:100%;padding:12px;margin-top:8px;background:#111b30;color:white;border:1px solid #33405e;border-radius:9px}
+header{background:#121c32;padding:18px 22px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-bottom:1px solid #293653}
+.brand{font-size:21px;color:#b8a5ff;font-weight:bold}
+.layout{display:flex;min-height:calc(100vh - 65px)}
+nav{width:205px;background:#111a2e;padding:15px;flex-shrink:0}
+nav button{display:block;width:100%;margin:5px 0;text-align:right;background:transparent;color:#aab8d4}
+nav button.active,nav button:hover{background:#302956;color:white}
+main{width:100%;padding:23px;max-width:1300px;margin:auto}
+.section{display:none}.section.active{display:block}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin:20px 0}
+.card{background:#151f35;border:1px solid #2d3a59;padding:19px;border-radius:15px;margin-bottom:15px}
+.num{font-size:29px;color:#b49aff;margin-top:13px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:13px}
+label{display:block;color:#aebbd7;font-size:13px;margin:12px 0}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px}
+.secondary{background:#293754}.green{background:#16866d}.red{background:#a53d58}
+.item{background:#151f35;border:1px solid #2d3a59;padding:16px;border-radius:12px;margin:12px 0}
+.badge{background:#302956;color:#c5b7ff;padding:5px 10px;border-radius:20px;font-size:12px}
+small{color:#92a3c4}
+.hidden{display:none!important}
+.login{min-height:100vh;display:grid;place-items:center;padding:20px}
+.loginbox{width:100%;max-width:390px;background:#151f35;padding:28px;border:1px solid #344267;border-radius:18px}
+.loginbox button{width:100%;margin-top:15px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+textarea{width:100%;min-height:180px;background:#0b1426;color:#b9e8d0;padding:14px;border:1px solid #344267;border-radius:10px;direction:ltr}
+hr{border:0;border-top:1px solid #303c59;margin:20px 0}
+@media(max-width:650px){.layout{display:block}nav{width:100%;display:flex;overflow:auto}nav button{min-width:105px;text-align:center}main{padding:13px}}
+</style>
+</head>
+<body>
+
+<div id="login" class="login">
+ <div class="loginbox">
+  <h2 class="brand">WireGuard4582</h2>
+  <p>ورود به پنل مدیریت</p>
+  <div id="firstSetup" class="hidden">
+   <p>ساخت حساب مدیر در اولین ورود</p>
+   <label>نام کاربری<input id="setupUser"></label>
+   <label>رمز عبور<input id="setupPass" type="password"></label>
+   <button onclick="setupAccount()">ساخت حساب</button>
+  </div>
+  <div id="loginForm">
+   <label>نام کاربری<input id="user"></label>
+   <label>رمز عبور<input id="pass" type="password"></label>
+   <button onclick="login()">ورود</button>
+  </div>
+  <p id="loginError"></p>
+ </div>
+</div>
+
+<div id="app" class="hidden">
+<header>
+ <div class="brand">WireGuard4582</div>
+ <div>
+  <small>پنل مدیریت کانفیگ</small>
+  <button class="red" onclick="logout()">خروج</button>
+ </div>
+</header>
+
+<div class="layout">
+<nav>
+ <button class="active" onclick="tab('dashboard',this)">داشبورد</button>
+ <button onclick="tab('create',this)">ساخت کانفیگ</button>
+ <button onclick="tab('configs',this)">کانفیگ‌ها</button>
+ <button onclick="tab('servers',this)">سرورها</button>
+ <button onclick="tab('settings',this)">تنظیمات</button>
+</nav>
+
+<main>
+
+<section id="dashboard" class="section active">
+ <h2>داشبورد مدیریت</h2>
+ <small>مدیریت سرویس WireGuard4582</small>
+ <div class="grid">
+  <div class="card">کل کانفیگ‌ها<div class="num" id="total">0</div></div>
+  <div class="card">کانفیگ‌های فعال<div class="num" id="active">0</div></div>
+  <div class="card">حجم ثبت‌شده<div class="num" id="volume">0</div></div>
+  <div class="card">سرورها<div class="num" id="serverCount">0</div></div>
+ </div>
+ <div class="card">
+  <h3>آخرین کانفیگ‌ها</h3>
+  <div id="recent"></div>
+  <button onclick="tab('configs',document.querySelectorAll('nav button')[2])">مشاهده همه</button>
+ </div>
+</section>
+
+<section id="create" class="section">
+ <h2>ساخت کانفیگ جدید</h2>
+ <div class="card">
+  <div class="row">
+   <label>نام کانفیگ<input id="name" placeholder="WG-Gaming-01"></label>
+   <label>انتخاب سرور<select id="server"></select></label>
+   <label>حجم (GB)<input id="gb" type="number" value="10" min="1"></label>
+   <label>اعتبار (روز)<input id="days" type="number" value="30" min="1"></label>
+   <label>تعداد کاربران<input id="users" type="number" value="1" min="1"></label>
+   <label>سیم‌کارت
+    <select id="sim">
+     <option>همه سیم‌کارت‌ها</option>
+     <option>ایرانسل</option>
+     <option>همراه اول</option>
+     <option>رایتل</option>
+     <option>شاتل موبایل</option>
+    </select>
+   </label>
+   <label>آدرس کلاینت<input id="address" value="10.10.0.2/32"></label>
+   <label>DNS<input id="dns" value="1.1.1.1"></label>
+  </div>
+  <hr>
+  <p>برای ساخت کانفیگ باید ابتدا اطلاعات سرور را ثبت کرده باشی.</p>
+  <button onclick="createConfig()">ساخت کانفیگ</button>
+  <p><small>برای فعال‌شدن اتصال، کلید عمومی کلاینت باید به‌عنوان Peer در سرور ثبت شود.</small></p>
+ </div>
+</section>
+
+<section id="configs" class="section">
+ <div class="top">
+  <h2>مدیریت کانفیگ‌ها</h2>
+  <button onclick="tab('create',document.querySelectorAll('nav button')[1])">+ ساخت جدید</button>
+ </div>
+ <input id="search" placeholder="جستجوی کانفیگ..." oninput="render()">
+ <div class="actions">
+  <button class="secondary" onclick="filter='all';render()">همه</button>
+  <button class="green" onclick="filter='active';render()">فعال</button>
+  <button class="red" onclick="filter='off';render()">غیرفعال</button>
+ </div>
+ <div id="list"></div>
+</section>
+
+<section id="servers" class="section">
+ <h2>مدیریت سرورها</h2>
+ <div class="card">
+  <h3>افزودن سرور جدید</h3>
+  <label>نام سرور<input id="sname" placeholder="Germany"></label>
+  <label>Endpoint (Host:Port)<input id="endpoint" placeholder="example.com:51820"></label>
+  <label>Public Key سرور<input id="publicKey" placeholder="کلید عمومی سرور"></label>
+  <button onclick="addServer()">ثبت سرور</button>
+ </div>
+ <div id="serverList"></div>
+</section>
+
+<section id="settings" class="section">
+ <h2>تنظیمات</h2>
+ <div class="card">
+  <h3>تنظیمات DNS</h3>
+  <label>DNS پیش‌فرض<input id="defaultDns" value="1.1.1.1"></label>
+  <label>نام پنل<input id="panelName" value="WireGuard4582"></label>
+  <button onclick="saveSettings()">ذخیره</button>
+ </div>
+ <div class="card">
+  <h3>تغییر اطلاعات ورود</h3>
+  <label>نام کاربری جدید<input id="newUser"></label>
+  <label>رمز جدید<input id="newPass" type="password"></label>
+  <button onclick="changeLogin()">بروزرسانی</button>
+ </div>
+ <div class="card">
+  <h3>پشتیبان‌گیری</h3>
+  <button onclick="backup()">دانلود پشتیبان JSON</button>
+  <label>بازیابی اطلاعات<input type="file" id="restoreFile" accept=".json"></label>
+  <button onclick="restore()">بازیابی</button>
+ </div>
+</section>
+
+</main>
+</div>
+</div>
+
+<script>
+const DB='wg4582_panel_v3';
+const LOGIN='wg4582_account_v3';
+
+let db=JSON.parse(localStorage.getItem(DB)||'null')||{
+ configs:[],servers:[],settings:{dns:'1.1.1.1',name:'WireGuard4582'}
+};
+let account=JSON.parse(localStorage.getItem(LOGIN)||'null');
+let filter='all';
+
+function persist(){
+ localStorage.setItem(DB,JSON.stringify(db));
+ update();
+}
+function setupAccount(){
+ const u=setupUser.value.trim(),p=setupPass.value;
+ if(!u||!p)return alert('اطلاعات را وارد کن');
+ account={u,p};
+ localStorage.setItem(LOGIN,JSON.stringify(account));
+ firstSetup.classList.add('hidden');
+ loginForm.classList.remove('hidden');
+ alert('حساب ساخته شد');
+}
+function login(){
+ if(!account)return;
+ if(user.value===account.u&&pass.value===account.p){
+  sessionStorage.setItem('wgSession','yes');
+  show();
+ }else loginError.textContent='اطلاعات ورود اشتباه است';
+}
+function show(){
+ login.classList.add('hidden');
+ app.classList.remove('hidden');
+ update();
+}
+function logout(){
+ sessionStorage.removeItem('wgSession');
+ location.reload();
+}
+if(!account){
+ firstSetup.classList.remove('hidden');
+ loginForm.classList.add('hidden');
+}
+if(sessionStorage.getItem('wgSession')==='yes')show();
+
+function tab(id,btn){
+ document.querySelectorAll('.section').forEach(x=>x.classList.remove('active'));
+ document.getElementById(id).classList.add('active');
+ document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));
+ if(btn)btn.classList.add('active');
+ update();
+}
+function esc(x){
+ return String(x??'').replace(/[&<>"']/g,c=>({
+ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+ }[c]));
+}
+function b64(a){
+ let s='';
+ new Uint8Array(a).forEach(x=>s+=String.fromCharCode(x));
+ return btoa(s);
+}
+function base64UrlToBase64(s){
+ return s.replace(/-/g,'+').replace(/_/g,'/').replace(/=+$/,'');
+}
+async function generateKeys(){
+ if(!crypto.subtle)throw Error('مرورگر از تولید کلید X25519 پشتیبانی نمی‌کند');
+ const pair=await crypto.subtle.generateKey(
+  {name:'X25519'},true,['deriveBits']
+ );
+ const pub=await crypto.subtle.exportKey('raw',pair.publicKey);
+ const priv=await crypto.subtle.exportKey('pkcs8',pair.privateKey);
+ return {
+  publicKey:b64(pub),
+  privateKey:b64(priv.slice(-32))
+ };
+}
+async function createConfig(){
+ const name=document.getElementById('name').value.trim();
+ const s=db.servers.find(x=>x.id===server.value);
+ if(!name)return alert('نام کانفیگ را وارد کن');
+ if(!s)return alert('ابتدا سرور ثبت کن');
+ if(!s.endpoint||!s.publicKey)return alert('اطلاعات سرور ناقص است');
+ const address=document.getElementById('address').value.trim();
+ if(!address)return alert('آدرس کلاینت را وارد کن');
+ try{
+  const keys=await generateKeys();
+  const c={
+   id:Date.now(),
+   name,
+   server:s.id,
+   gb:Number(gb.value),
+   days:Number(days.value),
+   users:Number(users.value),
+   sim:sim.value,
+   address,
+   dns:dns.value||db.settings.dns,
+   privateKey:keys.privateKey,
+   publicKey:keys.publicKey,
+   status:true,
+   created:new Date().toISOString()
+  };
+  c.content=`[Interface]
+PrivateKey = ${c.privateKey}
+Address = ${c.address}
+DNS = ${c.dns}
+
+[Peer]
+PublicKey = ${s.publicKey}
+Endpoint = ${s.endpoint}
+AllowedIPs = 0.0.0.0/0, ::/0
+PersistentKeepalive = 25
+`;
+  db.configs.unshift(c);
+  persist();
+  alert('کانفیگ ساخته شد. کلید عمومی کلاینت را در سرور ثبت کن.');
+  tab('configs',document.querySelectorAll('nav button')[2]);
+ }catch(e){alert('ساخت کلید ناموفق بود: '+e.message)}
+}
+function addServer(){
+ const n=sname.value.trim(),e=endpoint.value.trim(),p=publicKey.value.trim();
+ if(!n||!e||!p)return alert('تمام اطلاعات سرور را وارد کن');
+ if(!/^[a-zA-Z0-9.-]+:\d{1,5}$/.test(e))return alert('فرمت Endpoint صحیح نیست');
+ db.servers.push({id:String(Date.now()),name:n,endpoint:e,publicKey:p});
+ sname.value=endpoint.value=publicKey.value='';
+ persist();
+ alert('سرور ثبت شد');
+}
+function removeServer(id){
+ if(!confirm('سرور حذف شود؟'))return;
+ db.servers=db.servers.filter(x=>x.id!==id);
+ persist();
+}
+function toggle(id){
+ const c=db.configs.find(x=>x.id===id);
+ if(c){c.status=!c.status;persist()}
+}
+function removeConfig(id){
+ if(!confirm('کانفیگ حذف شود؟'))return;
+ db.configs=db.configs.filter(x=>x.id!==id);
+ persist();
+}
+function download(id){
+ const c=db.configs.find(x=>x.id===id);
+ if(!c)return;
+ const blob=new Blob([c.content],{type:'text/plain'});
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(blob);
+ a.download=c.name.replace(/[^a-zA-Z0-9_-]/g,'_')+'.conf';
+ a.click();
+ URL.revokeObjectURL(a.href);
+}
+async function copy(id){
+ const c=db.configs.find(x=>x.id===id);
+ if(c){
+  try{await navigator.clipboard.writeText(c.content);alert('کپی شد')}
+  catch(e){alert('دسترسی کپی در مرورگر فراهم نیست')}
+ }
+}
+function edit(id){
+ const c=db.configs.find(x=>x.id===id);
+ if(!c)return;
+ const n=prompt('نام جدید',c.name);
+ if(n===null)return;
+ c.name=n.trim()||c.name;
+ const v=prompt('حجم جدید',c.gb);
+ if(v!==null)c.gb=Number(v)||c.gb;
+ const d=prompt('اعتبار جدید',c.days);
+ if(d!==null)c.days=Number(d)||c.days;
+ persist();
+}
+function render(){
+ const q=(document.getElementById('search')?.value||'').toLowerCase();
+ const arr=db.configs.filter(c=>{
+  const ok=filter==='all'||(filter==='active'?c.status:!c.status);
+  return ok&&c.name.toLowerCase().includes(q);
+ });
+ document.getElementById('list').innerHTML=arr.map(c=>`
+ <div class="item">
+ <div class="top"><b>${esc(c.name)}</b>
+ <span class="badge">${c.status?'فعال':'غیرفعال'}</span></div>
+ <p>حجم: ${c.gb} GB | اعتبار: ${c.days} روز</p>
+ <p>سیم‌کارت: ${esc(c.sim)}</p>
+ <p><small>کلید عمومی کلاینت: ${esc(c.publicKey)}</small></p>
+ <div class="actions">
+ <button onclick="download(${c.id})">دانلود CONF</button>
+ <button class="secondary" onclick="copy(${c.id})">کپی</button>
+ <button class="secondary" onclick="edit(${c.id})">ویرایش</button>
+ <button class="green" onclick="toggle(${c.id})">${c.status?'غیرفعال':'فعال'}</button>
+ <button class="red" onclick="removeConfig(${c.id})">حذف</button>
+ </div></div>`).join('')||'<div class="card">کانفیگی وجود ندارد</div>';
+}
+function update(){
+ total.textContent=db.configs.length;
+ active.textContent=db.configs.filter(x=>x.status).length;
+ volume.textContent=db.configs.reduce((a,x)=>a+(Number(x.gb)||0),0)+' GB';
+ serverCount.textContent=db.servers.length;
+ server.innerHTML=db.servers.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');
+ serverList.innerHTML=db.servers.map(s=>`
+ <div class="item top"><div><b>${esc(s.name)}</b><p><small>${esc(s.endpoint)}</small></p></div>
+ <button class="red" onclick="removeServer('${esc(s.id)}')">حذف</button></div>`).join('')||'<p>سروری ثبت نشده</p>';
+ recent.innerHTML=db.configs.slice(0,5).map(c=>
+ `<div class="item">${esc(c.name)} <span class="badge">${c.status?'فعال':'غیرفعال'}</span></div>`
+ ).join('')||'هنوز کانفیگی ساخته نشده';
+ render();
+ defaultDns.value=db.settings.dns;
+ panelName.value=db.settings.name;
+}
+function saveSettings(){
+ db.settings.dns=defaultDns.value.trim()||'1.1.1.1';
+ db.settings.name=panelName.value.trim()||'WireGuard4582';
+ persist();
+ alert('ذخیره شد');
+}
+function changeLogin(){
+ const u=newUser.value.trim(),p=newPass.value;
+ if(!u||!p)return alert('اطلاعات جدید را وارد کن');
+ account={u,p};
+ localStorage.setItem(LOGIN,JSON.stringify(account));
+ alert('اطلاعات ورود تغییر کرد');
+ newUser.value=newPass.value='';
+}
+function backup(){
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'}));
+ a.download='WireGuard4582-backup.json';
+ a.click();
+ URL.revokeObjectURL(a.href);
+}
+function restore(){
+ const f=restoreFile.files[0];
+ if(!f)return alert('فایل را انتخاب کن');
+ const r=new FileReader();
+ r.onload=()=>{
+  try{
+   const d=JSON.parse(r.result);
+   if(!Array.isArray(d.configs)||!Array.isArray(d.servers))throw Error();
+   db=d;persist();alert('بازیابی انجام شد');
+  }catch(e){alert('فایل نامعتبر است')}
+ };
+ r.readAsText(f);
+}
+update();
+</script>
+</body>
+    </html>
+  
